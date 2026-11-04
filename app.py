@@ -15,6 +15,10 @@ if os.path.exists(".env"):  # load KEY=value lines; real environment variables w
         key, sep, value = line.strip().partition("=")
         if sep and not key.startswith("#"):
             os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+try:  # Streamlit Cloud: key set under app Settings -> Secrets
+    os.environ.setdefault("GEMINI_API_KEY", st.secrets["GEMINI_API_KEY"])
+except Exception:  # no secrets file locally, or key not in it
+    pass
 
 # Tried in order; free-tier models are often busy (503) or rate limited (429). GEMINI_MODEL goes first if set.
 MODELS = [os.getenv("GEMINI_MODEL")] + ["gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemma-4-31b-it"]
@@ -135,7 +139,8 @@ if __name__ == "__main__":  # `streamlit run app.py`; skipped when the test impo
             st.warning("This file has no selectable text. Scanned PDFs (photos of pages) aren't supported yet.")
             st.stop()
         if not os.getenv("GEMINI_API_KEY"):
-            st.error("Add GEMINI_API_KEY to .env first. Free key: https://aistudio.google.com/apikey")
+            st.error("No Gemini API key found. Locally: add GEMINI_API_KEY to .env. On Streamlit Cloud: "
+                     "app Settings → Secrets. Free key: https://aistudio.google.com/apikey")
             st.stop()
         with st.spinner("Reading and summarizing…"):
             try:
