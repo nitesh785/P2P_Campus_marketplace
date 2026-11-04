@@ -45,3 +45,5 @@ Upload a document (PDF, DOCX, PPTX, TXT) and get a summarized version of its con
 | --- | --- |
 | 2026-11-04 | Wiped Campus Marketplace; started Smart Content Summarizer (app.py, test_extract.py) |
 | 2026-11-04 | Model fallback list; PDF/Word/Markdown downloads; UI redesign (theme config, serif title, segmented length, result card) |
+| 2026-11-04 | Deployed on Streamlit Community Cloud from branch `summarizer` (key in app Secrets) |
+| 2026-11-04 | Header nav (Summarize/About), logo `static/logo.svg`, staged loader with skeleton, result chips + stagger, About page, footer |
