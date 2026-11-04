@@ -1,0 +1,23 @@
+[client]
+toolbarMode = "minimal"
+
+[theme]
+font = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@400..600&display=swap, sans-serif"
+headingFont = "Instrument Serif:https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap, serif"
+headingFontWeights = 400
+baseRadius = "medium"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#1F5F4A"
+backgroundColor = "#FAF9F6"
+secondaryBackgroundColor = "#F1EFEA"
+textColor = "#1F1E1C"
+borderColor = "#E2DED6"
+
+[theme.dark]
+primaryColor = "#7CC4A6"
+backgroundColor = "#141413"
+secondaryBackgroundColor = "#1F1E1C"
+textColor = "#ECEAE4"
+borderColor = "#2F2D2A"

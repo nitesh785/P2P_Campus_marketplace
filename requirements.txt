@@ -1,0 +1,6 @@
+streamlit>=1.43
+google-genai
+pypdf
+python-docx
+python-pptx
+fpdf2
