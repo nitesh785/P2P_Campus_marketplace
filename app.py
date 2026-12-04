@@ -1,12 +1,15 @@
 """Smart Content Summarizer: upload a PDF/DOCX/PPTX/TXT, get a summary from Gemini (free tier)."""
 import io
 import os
+import time
 from html import escape
 
+import httpx
 import streamlit as st
 from docx import Document
 from fpdf import FPDF
 from google import genai
+from google.genai import types
 from pptx import Presentation
 from pypdf import PdfReader
 
@@ -20,8 +23,12 @@ try:  # Streamlit Cloud: key set under app Settings -> Secrets
 except Exception:  # no secrets file locally, or key not in it
     pass
 
-# Tried in order; free-tier models are often busy (503) or rate limited (429). GEMINI_MODEL goes first if set.
-MODELS = [os.getenv("GEMINI_MODEL")] + ["gemini-3.8-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemma-4-31b-it"]
+# Tried in order; each free-tier model has its own quota and busy spells. GEMINI_MODEL goes first if set.
+# Order from a probe on 2026-12-04 (fast and answering first); re-check with a quick "Say OK" loop if errors grow.
+MODELS = [os.getenv("GEMINI_MODEL")] + [
+    "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.8-flash", "gemini-flash-latest",
+    "gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemma-4-26b-a4b-it", "gemma-4-31b-it",
+]
 STYLES = {
     "Brief": "a short paragraph (4-6 sentences)",
     "Key points": "up to 12 concise bullet points (fewer for short documents; never longer than the document)",
@@ -48,15 +55,28 @@ def extract_text(name: str, data: bytes) -> str:
     raise ValueError(f"Unsupported file type: .{ext}")
 
 
+@st.cache_data(max_entries=200, show_spinner=False)  # same text + length again: no API call
 def summarize(text: str, style: str) -> str:
-    client = genai.Client()  # reads GEMINI_API_KEY from the environment
+    # attempts=1: a busy model fails in ~1 s instead of the SDK's 5 tries (~20 s); we move to the next model instead
+    # timeout 90 s: a hung model (504 after ~30 s) is skipped, long documents still have time to finish
+    client = genai.Client(http_options=types.HttpOptions(
+        retry_options=types.HttpRetryOptions(attempts=1), timeout=90_000))
     prompt = f"Summarize the following document as {STYLES[style]}. Use only facts from the document. Output only the summary: no intro line, no closing remarks.\n\n{text}"
-    for model in filter(None, MODELS):
-        try:
-            return client.models.generate_content(model=model, contents=prompt).text
-        except genai.errors.APIError as e:
-            if e.code not in (404, 429, 503) or model == MODELS[-1]:
-                raise
+    models, error = list(dict.fromkeys(filter(None, MODELS))), None
+    for wait in (0, 4, 10):  # up to 3 passes over the list; busy spikes usually clear within seconds
+        time.sleep(wait)
+        for model in list(models):
+            try:
+                return client.models.generate_content(model=model, contents=prompt).text
+            except httpx.TimeoutException as e:
+                error = e
+            except genai.errors.APIError as e:
+                if e.code not in (400, 404, 429, 500, 503, 504):
+                    raise
+                error = e
+                if e.code in (400, 404):  # retired, or can't take this input: don't retry it
+                    models.remove(model)
+    raise error
 
 
 def md_lines(md: str):

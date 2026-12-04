@@ -18,7 +18,7 @@ Upload a document (PDF, DOCX, PPTX, TXT) and get a summarized version of its con
 | --- | --- |
 | App | Python + Streamlit, single file `app.py` |
 | Text extraction | pypdf, python-docx, python-pptx |
-| Summarizing | Google Gemini free tier via `google-genai` (`MODELS` fallback list in `app.py`: next model on busy/limit errors; 2.5 is closed to new keys) |
+| Summarizing | Google Gemini free tier via `google-genai` (`MODELS` fallback list in `app.py`: one try per model, next model on 4xx/5xx busy/limit/timeout errors, 3 passes; results cached per text + length; 2.5 is closed to new keys) |
 
 ## UI
 
@@ -47,3 +47,4 @@ Upload a document (PDF, DOCX, PPTX, TXT) and get a summarized version of its con
 | 2026-11-04 | Model fallback list; PDF/Word/Markdown downloads; UI redesign (theme config, serif title, segmented length, result card) |
 | 2026-11-04 | Deployed on Streamlit Community Cloud from branch `summarizer` (key in app Secrets) |
 | 2026-11-04 | Header nav (Summarize/About), logo `static/logo.svg`, staged loader with skeleton, result chips + stagger, About page, footer |
+| 2026-12-04 | Fewer "Gemini busy" errors: fail-fast per model (SDK retries off), 10-model list reordered by a live probe (3.8-flash was hanging with 504), 3 passes with short waits, summary cache |
